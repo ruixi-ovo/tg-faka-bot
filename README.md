@@ -20,9 +20,12 @@ Telegram 发卡与兑换码机器人，运行在 Cloudflare Workers + D1 上。
 
 ## 运行方式
 
-本项目默认部署在 Cloudflare Workers + D1。它不是传统 VPS 常驻进程项目，也不提供 Docker 或 systemd 启动方式。
+项目支持两种部署方式：
 
-如果需要部署到传统服务器，需要另做运行时适配，至少包括：HTTP 服务入口、Webhook 接收服务、持久化数据库、定时任务、并发锁和 Telegram Bot API 客户端。当前仓库不把这部分包装成已经支持的能力。
+- **Cloudflare Workers + D1**：无服务器部署，适合低维护和免费档运行。
+- **普通 Linux + SQLite + systemd**：仓库提供 `server/index.ts`、SQLite 适配层和 `scripts/install-linux.sh`，适合已有 VPS 的长期运行。
+
+Linux 版本使用 Node.js 24+、SQLite WAL、systemd 和本机定时任务。它与 Workers 版本共用业务模块，但不依赖 Cloudflare D1、Cron Trigger 或常驻 Worker 运行时。
 
 ## 目录
 
@@ -35,8 +38,13 @@ src/
   back/                 Telegram 管理后台
   web/                  网页货架、下单、回调和领取页
 migrations/             D1 迁移文件
-scripts/setup.mjs       上传 secret 并设置 Telegram webhook
+scripts/setup.mjs       Workers secret 与 webhook 配置
+scripts/setup-linux.mjs Linux webhook 配置
+scripts/install-linux.sh Linux 安装与 systemd 服务
 scripts/smoke.mjs       本地端到端冒烟测试
+server/index.ts         Linux HTTP 服务与定时任务
+server/sqlite.ts        SQLite 到 D1 接口的适配层
+server/migrate.ts       SQLite 迁移执行器
 wrangler.jsonc          Workers 与 D1 配置模板
 .dev.vars.example       本地 secret 配置示例
 ```
@@ -49,7 +57,7 @@ wrangler.jsonc          Workers 与 D1 配置模板
 npm install
 ```
 
-### 2. 一键部署
+### 2. 一键部署到 Cloudflare
 
 点击 README 顶部的 **Deploy to Cloudflare** 按钮。Cloudflare 会复制公开仓库、创建 Worker 和 D1 数据库，并运行仓库里的部署命令。
 
@@ -62,16 +70,53 @@ npx wrangler secret put WEBHOOK_SECRET
 
 一键部署适合第一次安装。已有 Worker 时，建议继续使用 GitHub 集成或 `npm run deploy` 更新。
 
-### 3. 手动创建 D1
+### 3. 部署到普通 Linux
+
+Linux 安装脚本适用于 Debian / Ubuntu。它会安装 Node.js 24、创建专用系统用户、初始化 SQLite、注册 systemd 服务，并启动 HTTP 入口。
+
+Telegram webhook 需要公网 HTTPS 地址。Linux 服务器前面应使用 Nginx、Caddy 或 Cloudflare 代理提供 TLS，再把请求转发到本机 `127.0.0.1:8787`。
+
+```bash
+git clone https://github.com/ruixi-ovo/tg-faka-bot.git
+cd tg-faka-bot
+sudo bash scripts/install-linux.sh
+```
+
+脚本会创建 `/etc/tg-faka-bot.env`。填入以下配置后重启服务：
+
+```text
+TELEGRAM_BOT_TOKEN=你的 BotFather token
+WEBHOOK_SECRET=随机生成的 webhook 密钥
+PUBLIC_URL=https://你的域名
+ADMIN_ID=你的 Telegram 数字 ID
+BOT_USERNAME=你的机器人用户名
+```
+
+```bash
+sudo systemctl restart tg-faka-bot
+sudo node /opt/tg-faka-bot/scripts/setup-linux.mjs --env-file /etc/tg-faka-bot.env
+curl http://127.0.0.1:8787/healthz
+```
+
+服务管理：
+
+```bash
+sudo systemctl status tg-faka-bot
+sudo journalctl -u tg-faka-bot -f
+```
+
+Linux 版本使用 SQLite 文件和 systemd 定时任务，不需要 D1 或 Wrangler。建议把 `/opt/tg-faka-bot/data` 纳入服务器备份。
+
+### 4. 手动部署到 Cloudflare
 
 ```bash
 npx wrangler login
 npx wrangler d1 create tg-faka-bot
 ```
 
-手动部署时，把命令返回的 `database_id` 写入 `wrangler.jsonc`，并将 `database_name` 保持为你创建的数据库名称。
+把命令返回的 `database_id` 写入 `wrangler.jsonc`，并将 `database_name` 保持为你创建的数据库名称。
 
-### 4. 设置非机密配置
+### 5. 设置非机密配置
 
 编辑 `wrangler.jsonc`：
 
@@ -90,7 +135,7 @@ npx wrangler d1 create tg-faka-bot
 
 `ADMIN_ID` 是唯一的后台管理员 ID。不要把它留成 `0` 后直接上线，否则后台没有可用管理员。
 
-### 5. 设置 secret
+### 6. 设置 secret
 
 创建本地 `.dev.vars`，不要提交：
 
@@ -122,7 +167,7 @@ npx wrangler secret put WEBHOOK_SECRET
 
 不要把 secret 写进命令参数、README、`wrangler.jsonc` 或 Git 历史。
 
-### 6. 迁移并部署
+### 7. 迁移并部署
 
 ```bash
 npm run deploy

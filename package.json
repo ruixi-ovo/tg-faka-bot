@@ -2,7 +2,7 @@
   "name": "tg-faka-bot",
   "version": "1.0.0",
   "private": true,
-  "description": "Telegram 自动发卡机器人 — Cloudflare Workers / D1 版",
+  "description": "Telegram 发卡与兑换码机器人 — Cloudflare Workers 或普通 Linux 版",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
@@ -11,6 +11,8 @@
     "types": "wrangler types",
     "check": "tsc --noEmit",
     "setup": "node scripts/setup.mjs",
+    "start:linux": "node server/index.ts",
+    "install:linux": "bash scripts/install-linux.sh",
     "test": "node scripts/smoke.mjs",
     "migrate:local": "wrangler d1 migrations apply DB --local",
     "migrate:remote": "wrangler d1 migrations apply DB --remote"

@@ -1,5 +1,6 @@
 node_modules
 .wrangler
+server/data
 .dev.vars
 *.log
 .dist
