@@ -1,0 +1,13 @@
+node_modules
+.wrangler
+.dev.vars
+*.log
+.dist
+.workerd
+.smoke.sql
+smoke.log
+.reset-v1.sql
+.dev.vars.*
+!.dev.vars.example
+.owner-id
+smoke-run.log

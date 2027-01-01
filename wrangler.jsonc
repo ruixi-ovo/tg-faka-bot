@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tg-faka-bot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tg-faka-bot",
+      "database_id": "",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // 超时订单与过期入群链接靠定时兜底，10 分钟一轮足够（前台「重新核对」是即时的）
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  // 只放非机密项。TELEGRAM_BOT_TOKEN / WEBHOOK_SECRET 用 wrangler secret put 单独写
+  "vars": {
+    "ADMIN_ID": "0",
+    "BOT_USERNAME": "",
+    "PUBLIC_URL": "",
+    "WORKER_NAME": "tg-faka-bot",
+    "ORDER_TIMEOUT_SECONDS": "900",
+    // 自建 Bot API 才需要填，末尾不要带斜杠，形如 https://my-tg-server/bot
+    "TG_API_BASE": ""
+  }
+}

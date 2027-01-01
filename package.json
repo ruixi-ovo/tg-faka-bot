@@ -1,0 +1,44 @@
+{
+  "name": "tg-faka-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Telegram 自动发卡机器人 — Cloudflare Workers / D1 版",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "npm run migrate:remote && wrangler deploy",
+    "dry-run": "wrangler deploy --dry-run",
+    "types": "wrangler types",
+    "check": "tsc --noEmit",
+    "setup": "node scripts/setup.mjs",
+    "test": "node scripts/smoke.mjs",
+    "migrate:local": "wrangler d1 migrations apply DB --local",
+    "migrate:remote": "wrangler d1 migrations apply DB --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "D1 database for catalog, orders, vouchers and lottery state. Deploy to Cloudflare can create it automatically."
+      },
+      "ADMIN_ID": {
+        "description": "Your Telegram numeric user ID. The default 0 disables the admin panel."
+      },
+      "BOT_USERNAME": {
+        "description": "Your Telegram bot username without the @ prefix."
+      },
+      "PUBLIC_URL": {
+        "description": "Public Worker URL used in payment links and webhook setup."
+      }
+    }
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  }
+}
