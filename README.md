@@ -72,9 +72,17 @@ npx wrangler secret put WEBHOOK_SECRET
 
 ### 3. 部署到普通 Linux
 
-Linux 安装脚本适用于 Debian / Ubuntu。它会安装 Node.js 24、创建专用系统用户、初始化 SQLite、注册 systemd 服务，并启动 HTTP 入口。
+Linux 安装脚本适用于 Debian / Ubuntu。它会安装 Node.js 24、创建专用系统用户、初始化 SQLite、注册 systemd 服务，并启动 HTTP 入口。安装过程会自动下载当前仓库，不需要先手动安装 Node.js。
 
 Telegram webhook 需要公网 HTTPS 地址。Linux 服务器前面应使用 Nginx、Caddy 或 Cloudflare 代理提供 TLS，再把请求转发到本机 `127.0.0.1:8787`。
+
+推荐使用一条命令安装：
+
+```bash
+sudo bash <(curl -fsSL https://raw.githubusercontent.com/ruixi-ovo/tg-faka-bot/master/install.sh)
+```
+
+也可以先克隆仓库再安装：
 
 ```bash
 git clone https://github.com/ruixi-ovo/tg-faka-bot.git
